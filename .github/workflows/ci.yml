@@ -24,6 +24,9 @@ jobs:
           - {os: ubuntu-latest,  compiler: flang,        profile: flang-linux}
           - {os: macos-latest,   compiler: flang,        profile: flang-macos}
           - {os: windows-latest, compiler: flang,        profile: flang-windows}
+          - {os: ubuntu-latest,  compiler: lfortran,     profile: lfortran-linux,   version: '0.71.0'}
+          - {os: macos-latest,   compiler: lfortran,     profile: lfortran-macos,   version: '0.71.0'}
+          - {os: windows-latest, compiler: lfortran,     profile: lfortran-windows, version: '0.71.0'}
           - {os: ubuntu-latest,  compiler: nvfortran-ng, profile: nvfortran-ng-linux}
 
     steps:
@@ -34,6 +37,7 @@ jobs:
         uses: fortran-lang/setup-fortran@v2.0.0-beta.20
         with:
           compiler: ${{ matrix.compiler }}
+          version: ${{ matrix.version || 'latest' }}
 
       - name: Setup fpm
         uses: fortran-lang/setup-fpm@v11

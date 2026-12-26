@@ -38,6 +38,9 @@ ifort-windows = ["ifort-windows-opt"]
 flang-linux = ["flang-linux-opt"]
 flang-macos = ["flang-macos-opt"]
 flang-windows = ["flang-windows-opt"]
+lfortran-linux = ["lfortran-linux-opt"]
+lfortran-macos = ["lfortran-macos-opt"]
+lfortran-windows = ["lfortran-windows-opt"]
 nvfortran-ng-linux = ["nvfortran-ng-linux-opt"]
 
 [features]
@@ -54,4 +57,7 @@ ifort-windows-opt.windows.ifort.flags = "/O3 /Qxhost"
 flang-linux-opt.linux.flang.flags = "-O3"
 flang-macos-opt.macos.flang.flags = "-O3"
 flang-windows-opt.windows.flang.flags = "-O3"
+lfortran-linux-opt.linux.lfortran.flags = "--fast"
+lfortran-macos-opt.macos.lfortran.flags = "--fast"
+lfortran-windows-opt.windows.lfortran.flags = "--fast"
 nvfortran-ng-linux-opt.linux.nvfortran.flags = "-O3"

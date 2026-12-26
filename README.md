@@ -13,14 +13,15 @@ matching the compiler and operating system, for example:
 fpm test --compiler gfortran --profile gfortran-linux
 fpm test --compiler ifx --profile ifx-windows
 fpm test --compiler flang --profile flang-macos
+fpm test --compiler lfortran --profile lfortran-linux
 fpm test --compiler nvfortran --profile nvfortran-ng-linux
 ```
 
-Profiles are available for gfortran and flang on Linux, macOS, and Windows;
+Profiles are available for gfortran, flang, and lfortran on Linux, macOS, and Windows;
 ifx and ifort on Linux and Windows; and nvfortran-ng on Linux. Use the profile
 name `<compiler>-<os>`, with `macos` for macOS. The ifort profiles replace
-the former `ltestifort` and `wtestifort` response-file commands. CI uses
-fpm 0.14.0 and the latest compiler versions supported by setup-fortran.
+the former `ltestifort` and `wtestifort` response-file commands. CI uses fpm
+0.14.0, LFortran 0.71.0, and the latest supported versions of the other compilers.
 
 The gfortran macOS profile targets Apple Silicon. The native CPU flags in the
 gfortran and Intel profiles optimize for the build machine, so the resulting
