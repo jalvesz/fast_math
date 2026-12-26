@@ -4,6 +4,28 @@ A collection of functions for fast number crunching using Fortran.
 
 In order to get the maximum performance of this library, compile with "-O3 -march=native -flto" (or equivalent). Note: For the elemental functions, inlinement is key to extract maximum performance. It can be achieved either by use of the `-flto`(gcc)/`-ipo`(intel) flag or using the `include` mechanism.
 
+# Building and testing with fpm
+
+The compiler-specific profiles require fpm 0.14.0 or later. Select the profile
+matching the compiler and operating system, for example:
+
+```shell
+fpm test --compiler gfortran --profile gfortran-linux
+fpm test --compiler ifx --profile ifx-windows
+fpm test --compiler flang --profile flang-macos
+fpm test --compiler nvfortran --profile nvfortran-ng-linux
+```
+
+Profiles are available for gfortran and flang on Linux, macOS, and Windows;
+ifx and ifort on Linux and Windows; and nvfortran-ng on Linux. Use the profile
+name `<compiler>-<os>`, with `macos` for macOS. The ifort profiles replace
+the former `ltestifort` and `wtestifort` response-file commands. CI uses
+fpm 0.14.0 and the latest compiler versions supported by setup-fortran.
+
+The gfortran macOS profile targets Apple Silicon. The native CPU flags in the
+gfortran and Intel profiles optimize for the build machine, so the resulting
+binaries may not run on other processors.
+
 # Available functions
 
 | function | name(s)               | shapes     | types            | 
