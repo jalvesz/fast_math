@@ -16,24 +16,33 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {os: ubuntu-latest,  compiler: gfortran,  flags: '-O3 -march=native -mtune=native -flto -ffat-lto-objects'}
-          - {os: ubuntu-latest,  compiler: ifx,       flags: '-O3 -xhost'}
-          - {os: ubuntu-latest,  compiler: flang-new, flags: '-O3'}
-          - {os: ubuntu-latest,  compiler: nvfortran, flags: '-Mpreprocess -Ofast -Minline'}
-          - {os: macos-latest,   compiler: gfortran,  flags: '-O3 -mcpu=native -flto -ffat-lto-objects'}
-          - {os: windows-latest, compiler: gfortran,  flags: '-O3 -march=native -mtune=native -flto -ffat-lto-objects'}
-          - {os: windows-latest, compiler: ifx,       flags: '-O3',           fpm-version: '0.12.0'}
-          - {os: windows-latest, compiler: flang-new, flags: '-O3'}
+          - {os: ubuntu-latest,  compiler: gfortran,     profile: gfortran-linux}
+          - {os: macos-latest,   compiler: gfortran,     profile: gfortran-macos}
+          - {os: windows-latest, compiler: gfortran,     profile: gfortran-windows}
+          - {os: ubuntu-latest,  compiler: ifx,          profile: ifx-linux}
+          - {os: windows-latest, compiler: ifx,          profile: ifx-windows}
+          - {os: ubuntu-latest,  compiler: flang,        profile: flang-linux}
+          - {os: macos-latest,   compiler: flang,        profile: flang-macos}
+          - {os: windows-latest, compiler: flang,        profile: flang-windows}
+          - {os: ubuntu-latest,  compiler: lfortran,     profile: lfortran-linux,   version: '0.71.0'}
+          - {os: macos-latest,   compiler: lfortran,     profile: lfortran-macos,   version: '0.71.0'}
+          - {os: windows-latest, compiler: lfortran,     profile: lfortran-windows, version: '0.71.0'}
+          - {os: ubuntu-latest,  compiler: nvfortran-ng, profile: nvfortran-ng-linux}
 
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: Setup Fortran compiler and fpm
-        uses: gha3mi/setup-fortran-conda@latest
+      - name: Setup Fortran compiler
+        uses: fortran-lang/setup-fortran@v2.0.0-beta.20
         with:
           compiler: ${{ matrix.compiler }}
-          fpm-version: ${{ matrix.fpm-version }}
+          version: ${{ matrix.version || 'latest' }}
 
-      - run: |
-          fpm test --compiler ${{ env.FPM_FC }} --c-compiler ${{ env.FPM_CC }} --cxx-compiler ${{ env.FPM_CXX }} --flag "${{ matrix.flags }}"
+      - name: Setup fpm
+        uses: fortran-lang/setup-fpm@v11
+        with:
+          fpm-version: v0.14.0
+
+      - name: Test
+        run: fpm test --profile ${{ matrix.profile }}

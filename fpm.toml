@@ -26,3 +26,38 @@ suffixes = [".f90"]
 [dev-dependencies]
 test-drive.git = "https://github.com/fortran-lang/test-drive.git"
 test-drive.tag = "v0.4.0"
+
+[profiles]
+gfortran-linux = ["gfortran-linux-opt"]
+gfortran-macos = ["gfortran-macos-opt"]
+gfortran-windows = ["gfortran-windows-opt"]
+ifx-linux = ["ifx-linux-opt"]
+ifx-windows = ["ifx-windows-opt"]
+ifort-linux = ["ifort-linux-opt"]
+ifort-windows = ["ifort-windows-opt"]
+flang-linux = ["flang-linux-opt"]
+flang-macos = ["flang-macos-opt"]
+flang-windows = ["flang-windows-opt"]
+lfortran-linux = ["lfortran-linux-opt"]
+lfortran-macos = ["lfortran-macos-opt"]
+lfortran-windows = ["lfortran-windows-opt"]
+nvfortran-ng-linux = ["nvfortran-ng-linux-opt"]
+
+[features]
+gfortran-linux-opt.linux.gfortran.flags = "-O3 -march=native -mtune=native -flto -ffat-lto-objects"
+gfortran-linux-opt.linux.gfortran.link-time-flags = "-flto"
+gfortran-macos-opt.macos.gfortran.flags = "-O3 -mcpu=native -flto -ffat-lto-objects"
+gfortran-macos-opt.macos.gfortran.link-time-flags = "-flto"
+gfortran-windows-opt.windows.gfortran.flags = "-O3 -march=native -mtune=native -flto -ffat-lto-objects"
+gfortran-windows-opt.windows.gfortran.link-time-flags = "-flto"
+ifx-linux-opt.linux.ifx.flags = "-O3 -xhost"
+ifx-windows-opt.windows.ifx.flags = "/O3"
+ifort-linux-opt.linux.ifort.flags = "-O3 -xhost"
+ifort-windows-opt.windows.ifort.flags = "/O3 /Qxhost"
+flang-linux-opt.linux.flang.flags = "-O3"
+flang-macos-opt.macos.flang.flags = "-O3"
+flang-windows-opt.windows.flang.flags = "-O3"
+lfortran-linux-opt.linux.lfortran.flags = "-O3 --realloc-lhs-arrays"
+lfortran-macos-opt.macos.lfortran.flags = "-O3 --realloc-lhs-arrays"
+lfortran-windows-opt.windows.lfortran.flags = "-O3 --realloc-lhs-arrays -I src"
+nvfortran-ng-linux-opt.linux.nvfortran.flags = "-O3"
