@@ -100,6 +100,7 @@ subroutine collect_suite(testsuite)
     type(unittest_type), allocatable, intent(out) :: testsuite(:)
 
     testsuite = [ &
+        new_unittest('fast_sum_accuracy', test_fast_sum_accuracy) , &
         new_unittest('fast_sum', test_fast_sum) , &
         new_unittest('fast_dotp', test_fast_dotproduct) , &
         new_unittest('fast_trig', test_fast_trigonometry) , &
@@ -280,6 +281,92 @@ subroutine test_fast_sum(error)
         end if
 
         call check(error, all(err(:)<tolerance) )
+        if (allocated(error)) return
+    end block
+
+end subroutine
+
+subroutine test_fast_sum_accuracy(error)
+    !> Deterministic accuracy tests for small and large terms
+    type(error_type), allocatable, intent(out) :: error
+
+    block
+        integer, parameter :: wp=sp
+        real(wp) :: x(65), eps, expected, tolerance
+        logical :: mask(65)
+
+        eps = epsilon(1.0_wp)
+        x = 0.0_wp
+        x(1) = 1.0_wp
+        x(2:65) = eps/4.0_wp
+        mask = .true.
+        expected = 1.0_wp + 16.0_wp*eps
+        tolerance = 2.0_wp*eps
+
+        call check(error, &
+            abs(fsum(x)-expected) <= tolerance .and. &
+            abs(fsum_kahan(x)-expected) <= tolerance .and. &
+            abs(fsum(x,mask)-expected) <= tolerance .and. &
+            abs(fsum_kahan(x,mask)-expected) <= tolerance)
+        if (allocated(error)) return
+    end block
+
+    block
+        integer, parameter :: wp=dp
+        real(wp) :: x(65), eps, expected, tolerance
+        logical :: mask(65)
+
+        eps = epsilon(1.0_wp)
+        x = 0.0_wp
+        x(1) = 1.0_wp
+        x(2:65) = eps/4.0_wp
+        mask = .true.
+        expected = 1.0_wp + 16.0_wp*eps
+        tolerance = 2.0_wp*eps
+
+        call check(error, &
+            abs(fsum(x)-expected) <= tolerance .and. &
+            abs(fsum_kahan(x)-expected) <= tolerance .and. &
+            abs(fsum(x,mask)-expected) <= tolerance .and. &
+            abs(fsum_kahan(x,mask)-expected) <= tolerance)
+        if (allocated(error)) return
+    end block
+
+    block
+        integer, parameter :: wp=sp
+        real(wp) :: x(3), big, tolerance
+        logical :: mask(3)
+
+        big = 1.0e16_wp
+        x = [big, 1.0_wp, -big]
+        mask = .true.
+        tolerance = 2.0_wp*epsilon(1.0_wp)
+
+        ! A naive left-to-right sum loses the middle term in this ordering.
+        call check(error, &
+            abs(fsum(x)-1.0_wp) <= tolerance .and. &
+            abs(fsum_kahan(x)-1.0_wp) <= tolerance .and. &
+            abs(fsum(x,mask)-1.0_wp) <= tolerance .and. &
+            abs(fsum_kahan(x,mask)-1.0_wp) <= tolerance)
+        if (allocated(error)) return
+    end block
+
+    block
+        integer, parameter :: wp=dp
+        real(wp) :: x(3), big, tolerance
+        logical :: mask(3)
+
+        big = 1.0e16_wp
+        x = [big, 1.0_wp, -big]
+        mask = .true.
+        tolerance = 2.0_wp*epsilon(1.0_wp)
+
+        ! A naive left-to-right sum loses the middle term in this ordering.
+        call check(error, &
+            abs(fsum(x)-1.0_wp) <= tolerance .and. &
+            abs(fsum_kahan(x)-1.0_wp) <= tolerance .and. &
+            abs(fsum(x,mask)-1.0_wp) <= tolerance .and. &
+            abs(fsum_kahan(x,mask)-1.0_wp) <= tolerance)
         if (allocated(error)) return
     end block
 
