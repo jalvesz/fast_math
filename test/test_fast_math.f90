@@ -17,6 +17,8 @@ module test_fast_math
     character(len=*), parameter :: fmt1 = "('| ',a12,' | <time> [ns/eval] | Speed-Up | relative error' ,'  |')"
     character(len=*), parameter :: fmt2 = "('|--------------|------------------|----------|-----------------| ')"
     character(len=*), parameter :: fmt3 = "('| ',a12,' |        ', f9.4,' | ',f8.2,' |',es16.4,' | ')"
+    character(len=*), parameter :: fmt4 = "('| ',a24,' | ',es24.16,' | ',es24.16,' | ',es16.4,' |')"
+    character(len=*), parameter :: fmt4_header = "('| ',a24,' | ',a24,' | ',a24,' | ',a16,' |')"
 
 contains
 
@@ -290,6 +292,13 @@ subroutine test_fast_sum_accuracy(error)
     !> Deterministic accuracy tests for small and large terms
     type(error_type), allocatable, intent(out) :: error
 
+    if (verbose) then
+        write(*,'(a)') ''
+        write(*,'(a)') 'Deterministic sum accuracy tests'
+        write(*,fmt4_header) 'case / method', 'result', 'expected', 'abs error'
+        write(*,'(a)') '|--------------------------|--------------------------|--------------------------|------------------|'
+    end if
+
     block
         integer, parameter :: wp=sp
         real(wp) :: x(65), eps, expected, tolerance
@@ -302,6 +311,13 @@ subroutine test_fast_sum_accuracy(error)
         mask = .true.
         expected = 1.0_wp + 16.0_wp*eps
         tolerance = 2.0_wp*eps
+
+        if (verbose) then
+            write(*,fmt4) 'r32 epsilon sum  ', sum(x), expected, abs(sum(x)-expected)
+            write(*,fmt4) 'r32 epsilon fsum ', fsum(x), expected, abs(fsum(x)-expected)
+            write(*,fmt4) 'r32 epsilon kahan', fsum_kahan(x), expected, &
+                abs(fsum_kahan(x)-expected)
+        end if
 
         call check(error, &
             abs(fsum(x)-expected) <= tolerance .and. &
@@ -324,6 +340,13 @@ subroutine test_fast_sum_accuracy(error)
         expected = 1.0_wp + 16.0_wp*eps
         tolerance = 2.0_wp*eps
 
+        if (verbose) then
+            write(*,fmt4) 'r64 epsilon sum  ', sum(x), expected, abs(sum(x)-expected)
+            write(*,fmt4) 'r64 epsilon fsum ', fsum(x), expected, abs(fsum(x)-expected)
+            write(*,fmt4) 'r64 epsilon kahan', fsum_kahan(x), expected, &
+                abs(fsum_kahan(x)-expected)
+        end if
+
         call check(error, &
             abs(fsum(x)-expected) <= tolerance .and. &
             abs(fsum_kahan(x)-expected) <= tolerance .and. &
@@ -341,6 +364,13 @@ subroutine test_fast_sum_accuracy(error)
         x = [big, 1.0_wp, -big]
         mask = .true.
         tolerance = 2.0_wp*epsilon(1.0_wp)
+
+        if (verbose) then
+            write(*,fmt4) 'r32 cancellation sum  ', sum(x), 1.0_wp, abs(sum(x)-1.0_wp)
+            write(*,fmt4) 'r32 cancellation fsum ', fsum(x), 1.0_wp, abs(fsum(x)-1.0_wp)
+            write(*,fmt4) 'r32 cancellation kahan', fsum_kahan(x), 1.0_wp, &
+                abs(fsum_kahan(x)-1.0_wp)
+        end if
 
         ! A naive left-to-right sum loses the middle term in this ordering.
         call check(error, &
@@ -360,6 +390,13 @@ subroutine test_fast_sum_accuracy(error)
         x = [big, 1.0_wp, -big]
         mask = .true.
         tolerance = 2.0_wp*epsilon(1.0_wp)
+
+        if (verbose) then
+            write(*,fmt4) 'r64 cancellation sum  ', sum(x), 1.0_wp, abs(sum(x)-1.0_wp)
+            write(*,fmt4) 'r64 cancellation fsum ', fsum(x), 1.0_wp, abs(fsum(x)-1.0_wp)
+            write(*,fmt4) 'r64 cancellation kahan', fsum_kahan(x), 1.0_wp, &
+                abs(fsum_kahan(x)-1.0_wp)
+        end if
 
         ! A naive left-to-right sum loses the middle term in this ordering.
         call check(error, &
