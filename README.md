@@ -132,7 +132,7 @@ CPU: Intel(R) Core(TM) i7-8565U CPU @ 1.80GHz   1.99 GHz
 </details>
 
 <details>
-<summary>(Click to unfold) Ubuntu 26 ifx 2026.3.0 > fpm test --flag "-O3 -xHost"</summary>
+<summary>(Click to unfold) Ubuntu 26 ifx 2026.3.0 > fpm test --compiler ifx --flag "-O3 -xHost"</summary>
 CPU: Intel(R) Core(TM) i7-8565U CPU @ 1.80GHz   1.99 GHz
 
 |      sum r32 | <time> [ns/eval] | Speed-Up | relative error  |
@@ -194,7 +194,7 @@ CPU: Intel(R) Core(TM) i7-8565U CPU @ 1.80GHz   1.99 GHz
 </details>
 
 <details>
-<summary>(Click to unfold) Ubuntu 26 nvfortran 26.11ng > fpm test --flag "-O3 -Mpreprocess"</summary>
+<summary>(Click to unfold) Ubuntu 26 nvfortran 26.11ng > fpm test --compiler nvfortran --flag "-O3 -Mpreprocess"</summary>
 CPU: Intel(R) Core(TM) i7-8565U CPU @ 1.80GHz   1.99 GHz
 
 |      sum r32 | <time> [ns/eval] | Speed-Up | relative error  |
