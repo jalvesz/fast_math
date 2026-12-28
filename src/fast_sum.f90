@@ -30,13 +30,13 @@ module fast_sum
       module procedure fsum_kahan_1d_dp_mask
   end interface
 
-  interface vkahans
-      module procedure vkahans_sp
-      module procedure vkahans_dp
+  interface vneumaier
+      module procedure vneumaier_sp
+      module procedure vneumaier_dp
   end interface
-  interface vkahans_m
-      module procedure vkahans_m_sp
-      module procedure vkahans_m_dp
+  interface vneumaier_m
+      module procedure vneumaier_m_sp
+      module procedure vneumaier_m_dp
   end interface
 
   contains
@@ -44,11 +44,12 @@ module fast_sum
   pure function fsum_chunk_1d_sp(a) result(sout)
       integer, parameter :: wp = sp
       integer, parameter :: chunk = chunk32
+      integer, parameter :: iter_reduction = int(log(real(chunk)) / log(2.))
       real(wp), intent(in) :: a(:)
       real(wp) :: sout
       ! --
       real(wp) :: abatch(chunk)
-      integer :: i, n, r
+      integer :: i, n, r, half, active
       ! -----------------------------
       n  = size(a)
       r = mod(n,chunk)
@@ -59,20 +60,24 @@ module fast_sum
        abatch(1:chunk) = abatch(1:chunk) + a(i:i+chunk-1)
       end do
       
-      sout = 0.0_wp
-      do i = 1, chunk/2
-        sout = sout + abatch(i)+abatch(chunk/2+i)
+      active = chunk
+      do i = 1, iter_reduction
+        half = active/2
+        abatch(1:half) = abatch(1:half) + abatch(half+1:active)
+        active = half
       end do
+      sout = abatch(1)
   end function
 
   pure function fsum_chunk_1d_dp(a) result(sout)
       integer, parameter :: wp = dp
       integer, parameter :: chunk = chunk64
+      integer, parameter :: iter_reduction = int(log(real(chunk)) / log(2.))
       real(wp), intent(in) :: a(:)
       real(wp) :: sout
       ! --
       real(wp) :: abatch(chunk)
-      integer :: i, n, r
+      integer :: i, n, r, half, active
       ! -----------------------------
       n  = size(a)
       r = mod(n,chunk)
@@ -83,71 +88,83 @@ module fast_sum
        abatch(1:chunk) = abatch(1:chunk) + a(i:i+chunk-1)
       end do
 
-      sout = 0.0_wp
-      do i = 1, chunk/2
-        sout = sout + abatch(i)+abatch(chunk/2+i)
+      active = chunk
+      do i = 1, iter_reduction
+        half = active/2
+        abatch(1:half) = abatch(1:half) + abatch(half+1:active)
+        active = half
       end do
+      sout = abatch(1)
   end function
   
   pure function fsum_chunk_1d_sp_mask(a,mask) result(sout)
       integer, parameter :: wp = sp
       integer, parameter :: chunk = chunk32
+      integer, parameter :: iter_reduction = int(log(real(chunk)) / log(2.))
       real(wp), intent(in) :: a(:)
       logical, intent(in) :: mask(:)
       real(wp) :: sout
       ! --
       real(wp) :: abatch(chunk)
-      integer :: i, n, r
+      integer :: i, n, r, half, active
       ! -----------------------------
       n  = size(a)
       r = mod(n,chunk)
       
-      abatch(1:r)       = merge( 0.0_wp , a(1:r) , mask(1:r) )
+      abatch(1:r)       = merge( a(1:r) , 0.0_wp , mask(1:r) )
       abatch(r+1:chunk) = 0._wp
       do i = r+1, n-r, chunk
-       abatch(1:chunk) = abatch(1:chunk) + merge( 0.0_wp , a(i:i+chunk-1), mask(i:i+chunk-1) )
+       abatch(1:chunk) = abatch(1:chunk) + merge( a(i:i+chunk-1) , 0.0_wp , mask(i:i+chunk-1) )
       end do
       
-      sout = 0.0_wp
-      do i = 1, chunk/2
-        sout = sout + abatch(i)+abatch(chunk/2+i)
+      active = chunk
+      do i = 1, iter_reduction
+        half = active/2
+        abatch(1:half) = abatch(1:half) + abatch(half+1:active)
+        active = half
       end do
+      sout = abatch(1)
   end function
 
   pure function fsum_chunk_1d_dp_mask(a,mask) result(sout)
       integer, parameter :: wp = dp
       integer, parameter :: chunk = chunk64
+      integer, parameter :: iter_reduction = int(log(real(chunk)) / log(2.))
       real(wp), intent(in) :: a(:)
       logical, intent(in) :: mask(:)
       real(wp) :: sout
       ! --
       real(wp) :: abatch(chunk)
-      integer :: i, n, r
+      integer :: i, n, r, half, active
       ! -----------------------------
       n  = size(a)
       r = mod(n,chunk)
       
-      abatch(1:r)       = merge( 0.0_wp , a(1:r) , mask(1:r) )
+      abatch(1:r)       = merge( a(1:r) , 0.0_wp , mask(1:r) )
       abatch(r+1:chunk) = 0._wp
       do i = r+1, n-r, chunk
-       abatch(1:chunk) = abatch(1:chunk) + merge( 0.0_wp , a(i:i+chunk-1), mask(i:i+chunk-1) )
+       abatch(1:chunk) = abatch(1:chunk) + merge( a(i:i+chunk-1) , 0.0_wp , mask(i:i+chunk-1) )
       end do
 
-      sout = 0.0_wp
-      do i = 1, chunk/2
-        sout = sout + abatch(i)+abatch(chunk/2+i)
+      active = chunk
+      do i = 1, iter_reduction
+        half = active/2
+        abatch(1:half) = abatch(1:half) + abatch(half+1:active)
+        active = half
       end do
+      sout = abatch(1)
   end function
 
   pure function fsum_kahan_1d_sp(a) result(sout)
       integer, parameter :: wp = sp
       integer, parameter :: chunk = chunk32
+      integer, parameter :: iter_reduction = int(log(real(chunk)) / log(2.))
       real(wp), intent(in) :: a(:)
       real(wp) :: sout
       ! --
       real(wp) :: sbatch(chunk)
       real(wp) :: cbatch(chunk)
-      integer :: i, n, r
+      integer :: i, n, r, half, active
       ! -----------------------------
       n  = size(a)
       r = mod(n,chunk)
@@ -156,24 +173,29 @@ module fast_sum
       sbatch(r+1:chunk)  = 0.0_wp
       cbatch = 0.0_wp
       do i = r+1, n-r, chunk
-        call vkahans( a(i:i+chunk-1) , sbatch(1:chunk) , cbatch(1:chunk) )
+        call vneumaier( a(i:i+chunk-1) , sbatch(1:chunk) , cbatch(1:chunk) )
       end do  
       
-      sout = 0.0_wp
-      do i = 1,chunk
-        call vkahans( sbatch(i) , sout , cbatch(i) )
+      active = chunk
+      do i = 1, iter_reduction
+        half = active/2
+        call vneumaier( sbatch(half+1:active) , sbatch(1:half) , cbatch(1:half) )
+        call vneumaier( cbatch(half+1:active) , sbatch(1:half) , cbatch(1:half) )
+        active = half
       end do
+      sout = sbatch(1) + cbatch(1)
   end function
 
   pure function fsum_kahan_1d_dp(a) result(sout)
       integer, parameter :: wp = dp
       integer, parameter :: chunk = chunk64
+      integer, parameter :: iter_reduction = int(log(real(chunk)) / log(2.))
       real(wp), intent(in) :: a(:)
       real(wp) :: sout
       ! --
       real(wp) :: sbatch(chunk)
       real(wp) :: cbatch(chunk)
-      integer :: i, n, r
+      integer :: i, n, r, half, active
       ! -----------------------------
       n  = size(a)
       r = mod(n,chunk)
@@ -182,87 +204,101 @@ module fast_sum
       sbatch(r+1:chunk)  = 0.0_wp
       cbatch = 0.0_wp
       do i = r+1, n-r, chunk
-        call vkahans( a(i:i+chunk-1) , sbatch(1:chunk) , cbatch(1:chunk) )
+        call vneumaier( a(i:i+chunk-1) , sbatch(1:chunk) , cbatch(1:chunk) )
       end do    
       
-      sout = 0.0_wp
-      do i = 1,chunk
-        call vkahans( sbatch(i) , sout , cbatch(i) )
+      active = chunk
+      do i = 1, iter_reduction
+        half = active/2
+        call vneumaier( sbatch(half+1:active) , sbatch(1:half) , cbatch(1:half) )
+        call vneumaier( cbatch(half+1:active) , sbatch(1:half) , cbatch(1:half) )
+        active = half
       end do
+      sout = sbatch(1) + cbatch(1)
   end function
 
   pure function fsum_kahan_1d_sp_mask(a,mask) result(sout)
       integer, parameter :: wp = sp
       integer, parameter :: chunk = chunk32
+      integer, parameter :: iter_reduction = int(log(real(chunk)) / log(2.))
       real(wp), intent(in) :: a(:)
       logical, intent(in) :: mask(:)
       real(wp) :: sout
       ! --
       real(wp) :: sbatch(chunk)
       real(wp) :: cbatch(chunk)
-      integer :: i, n, r
+      integer :: i, n, r, half, active
       ! -----------------------------
       n  = size(a)
       r = mod(n,chunk)
 
-      sbatch(1:r) = merge( 0.0_wp , a(1:r) , mask(1:r) )
+      sbatch(1:r) = merge( a(1:r) , 0.0_wp , mask(1:r) )
       sbatch(r+1:chunk)  = 0.0_wp
       cbatch = 0.0_wp
       do i = r+1, n-r, chunk
-        call vkahans_m( a(i:i+chunk-1) , sbatch(1:chunk) , cbatch(1:chunk), mask(i:i+chunk-1) )
+        call vneumaier_m( a(i:i+chunk-1) , sbatch(1:chunk) , cbatch(1:chunk), mask(i:i+chunk-1) )
       end do 
 
-      sout = 0.0_wp
-      do i = 1,chunk
-        call vkahans( sbatch(i) , sout , cbatch(i) )
+      active = chunk
+      do i = 1, iter_reduction
+        half = active/2
+        call vneumaier( sbatch(half+1:active) , sbatch(1:half) , cbatch(1:half) )
+        call vneumaier( cbatch(half+1:active) , sbatch(1:half) , cbatch(1:half) )
+        active = half
       end do
+      sout = sbatch(1) + cbatch(1)
   end function
 
   pure function fsum_kahan_1d_dp_mask(a,mask) result(sout)
       integer, parameter :: wp = dp
       integer, parameter :: chunk = chunk64
+      integer, parameter :: iter_reduction = int(log(real(chunk)) / log(2.))
       real(wp), intent(in) :: a(:)
       logical, intent(in) :: mask(:)
       real(wp) :: sout
       ! --
       real(wp) :: sbatch(chunk)
       real(wp) :: cbatch(chunk)
-      integer :: i, n, r
+      integer :: i, n, r, half, active
       ! -----------------------------
       n  = size(a)
       r = mod(n,chunk)
 
-      sbatch(1:r) = merge( 0.0_wp , a(1:r) , mask(1:r) )
+      sbatch(1:r) = merge( a(1:r) , 0.0_wp , mask(1:r) )
       sbatch(r+1:chunk)  = 0.0_wp
       cbatch = 0.0_wp
       do i = r+1, n-r, chunk
-        call vkahans_m( a(i:i+chunk-1) , sbatch(1:chunk) , cbatch(1:chunk), mask(i:i+chunk-1) )
+        call vneumaier_m( a(i:i+chunk-1) , sbatch(1:chunk) , cbatch(1:chunk), mask(i:i+chunk-1) )
       end do 
 
-      sout = 0.0_wp
-      do i = 1,chunk
-        call vkahans( sbatch(i) , sout , cbatch(i) )
+      active = chunk
+      do i = 1, iter_reduction
+        half = active/2
+        call vneumaier( sbatch(half+1:active) , sbatch(1:half) , cbatch(1:half) )
+        call vneumaier( cbatch(half+1:active) , sbatch(1:half) , cbatch(1:half) )
+        active = half
       end do
+      sout = sbatch(1) + cbatch(1)
   end function
 
-  elemental subroutine vkahans_sp(a,s,c)
+  elemental subroutine vneumaier_sp(a,s,c)
   integer, parameter :: wp = sp
-  include 'utilities/vkahans.inc'
+  include 'utilities/vneumaier.inc'
   end subroutine  
 
-  elemental subroutine vkahans_dp(a,s,c)
+  elemental subroutine vneumaier_dp(a,s,c)
   integer, parameter :: wp = dp
-  include 'utilities/vkahans.inc'
+  include 'utilities/vneumaier.inc'
   end subroutine  
 
-  elemental subroutine vkahans_m_sp(a,s,c,m)
+  elemental subroutine vneumaier_m_sp(a,s,c,m)
   integer, parameter :: wp = sp
-  include 'utilities/vkahans_m.inc'
+  include 'utilities/vneumaier_m.inc'
   end subroutine  
 
-  elemental subroutine vkahans_m_dp(a,s,c,m)
+  elemental subroutine vneumaier_m_dp(a,s,c,m)
   integer, parameter :: wp = dp
-  include 'utilities/vkahans_m.inc'
+  include 'utilities/vneumaier_m.inc'
   end subroutine  
 
 end module fast_sum
