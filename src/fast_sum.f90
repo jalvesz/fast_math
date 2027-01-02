@@ -3,6 +3,11 @@
 !
 ! SPDX-License-Identifier: MIT
 !
+! Override with -DFAST_MATH_CHUNK_P=<nonnegative integer>.
+#ifndef FAST_MATH_CHUNK_P
+#define FAST_MATH_CHUNK_P 6
+#endif
+
 module fast_sum
   !! Two fast & accurate sum are proposed for 1D arrays:
   !! By default, "fsum" will use the fsum_chunk approach. This method is at worst, one order of magnitud more accurate that "sum" and between 1.5 to 10 times faster
@@ -12,8 +17,9 @@ module fast_sum
   private
 
   public :: fsum, fsum_kahan
-  integer, parameter :: chunk64 = 64
-  integer, parameter :: chunk32 = 64
+  integer, parameter :: chunk_p = FAST_MATH_CHUNK_P
+  integer, parameter :: chunk64 = 2**chunk_p
+  integer, parameter :: chunk32 = chunk64
   
   interface fsum
     !! Source: to the best of knowledge: Alves J. but heavily inspired by this paper https://epubs.siam.org/doi/10.1137/19M1257780
@@ -44,12 +50,12 @@ module fast_sum
   pure function fsum_chunk_1d_sp(a) result(sout)
       integer, parameter :: wp = sp
       integer, parameter :: chunk = chunk32
-      integer, parameter :: iter_reduction = int(log(real(chunk)) / log(2.))
+      integer, parameter :: iter_reduction = chunk_p
       real(wp), intent(in) :: a(:)
       real(wp) :: sout
       ! --
       real(wp) :: abatch(chunk)
-      integer :: i, n, r, half, active
+      integer :: i, j, n, r, half, active
       ! -----------------------------
       n  = size(a)
       r = mod(n,chunk)
@@ -57,7 +63,10 @@ module fast_sum
       abatch(1:r)       = a(1:r)
       abatch(r+1:chunk) = 0._wp
       do i = r+1, n-r, chunk
-       abatch(1:chunk) = abatch(1:chunk) + a(i:i+chunk-1)
+        !$omp simd
+        do j = 0, chunk-1
+            abatch(j+1) = abatch(j+1) + a(i+j)
+        end do
       end do
       
       active = chunk
@@ -72,12 +81,12 @@ module fast_sum
   pure function fsum_chunk_1d_dp(a) result(sout)
       integer, parameter :: wp = dp
       integer, parameter :: chunk = chunk64
-      integer, parameter :: iter_reduction = int(log(real(chunk)) / log(2.))
+      integer, parameter :: iter_reduction = chunk_p
       real(wp), intent(in) :: a(:)
       real(wp) :: sout
       ! --
       real(wp) :: abatch(chunk)
-      integer :: i, n, r, half, active
+      integer :: i, j, n, r, half, active
       ! -----------------------------
       n  = size(a)
       r = mod(n,chunk)
@@ -85,7 +94,10 @@ module fast_sum
       abatch(1:r)       = a(1:r)
       abatch(r+1:chunk) = 0._wp
       do i = r+1, n-r, chunk
-       abatch(1:chunk) = abatch(1:chunk) + a(i:i+chunk-1)
+        !$omp simd
+        do j = 0, chunk-1
+            abatch(j+1) = abatch(j+1) + a(i+j)
+        end do
       end do
 
       active = chunk
@@ -100,13 +112,13 @@ module fast_sum
   pure function fsum_chunk_1d_sp_mask(a,mask) result(sout)
       integer, parameter :: wp = sp
       integer, parameter :: chunk = chunk32
-      integer, parameter :: iter_reduction = int(log(real(chunk)) / log(2.))
+      integer, parameter :: iter_reduction = chunk_p
       real(wp), intent(in) :: a(:)
       logical, intent(in) :: mask(:)
       real(wp) :: sout
       ! --
       real(wp) :: abatch(chunk)
-      integer :: i, n, r, half, active
+      integer :: i, j, n, r, half, active
       ! -----------------------------
       n  = size(a)
       r = mod(n,chunk)
@@ -114,7 +126,10 @@ module fast_sum
       abatch(1:r)       = merge( a(1:r) , 0.0_wp , mask(1:r) )
       abatch(r+1:chunk) = 0._wp
       do i = r+1, n-r, chunk
-       abatch(1:chunk) = abatch(1:chunk) + merge( a(i:i+chunk-1) , 0.0_wp , mask(i:i+chunk-1) )
+        !$omp simd
+        do j = 0, chunk-1
+            abatch(j+1) = abatch(j+1) + merge( a(i+j) , 0.0_wp , mask(i+j) )
+        end do
       end do
       
       active = chunk
@@ -129,13 +144,13 @@ module fast_sum
   pure function fsum_chunk_1d_dp_mask(a,mask) result(sout)
       integer, parameter :: wp = dp
       integer, parameter :: chunk = chunk64
-      integer, parameter :: iter_reduction = int(log(real(chunk)) / log(2.))
+      integer, parameter :: iter_reduction = chunk_p
       real(wp), intent(in) :: a(:)
       logical, intent(in) :: mask(:)
       real(wp) :: sout
       ! --
       real(wp) :: abatch(chunk)
-      integer :: i, n, r, half, active
+      integer :: i, j, n, r, half, active
       ! -----------------------------
       n  = size(a)
       r = mod(n,chunk)
@@ -143,7 +158,10 @@ module fast_sum
       abatch(1:r)       = merge( a(1:r) , 0.0_wp , mask(1:r) )
       abatch(r+1:chunk) = 0._wp
       do i = r+1, n-r, chunk
-       abatch(1:chunk) = abatch(1:chunk) + merge( a(i:i+chunk-1) , 0.0_wp , mask(i:i+chunk-1) )
+        !$omp simd
+        do j = 0, chunk-1
+            abatch(j+1) = abatch(j+1) + merge( a(i+j) , 0.0_wp , mask(i+j) )
+        end do
       end do
 
       active = chunk
@@ -158,13 +176,13 @@ module fast_sum
   pure function fsum_kahan_1d_sp(a) result(sout)
       integer, parameter :: wp = sp
       integer, parameter :: chunk = chunk32
-      integer, parameter :: iter_reduction = int(log(real(chunk)) / log(2.))
+      integer, parameter :: iter_reduction = chunk_p
       real(wp), intent(in) :: a(:)
       real(wp) :: sout
       ! --
       real(wp) :: sbatch(chunk)
       real(wp) :: cbatch(chunk)
-      integer :: i, n, r, half, active
+      integer :: i, j, n, r, half, active
       ! -----------------------------
       n  = size(a)
       r = mod(n,chunk)
@@ -173,7 +191,10 @@ module fast_sum
       sbatch(r+1:chunk)  = 0.0_wp
       cbatch = 0.0_wp
       do i = r+1, n-r, chunk
-        call vneumaier( a(i:i+chunk-1) , sbatch(1:chunk) , cbatch(1:chunk) )
+        !$omp simd
+        do j = 0, chunk-1
+            call vneumaier( a(i+j) , sbatch(j+1) , cbatch(j+1) )
+        end do
       end do  
       
       active = chunk
@@ -189,13 +210,13 @@ module fast_sum
   pure function fsum_kahan_1d_dp(a) result(sout)
       integer, parameter :: wp = dp
       integer, parameter :: chunk = chunk64
-      integer, parameter :: iter_reduction = int(log(real(chunk)) / log(2.))
+      integer, parameter :: iter_reduction = chunk_p
       real(wp), intent(in) :: a(:)
       real(wp) :: sout
       ! --
       real(wp) :: sbatch(chunk)
       real(wp) :: cbatch(chunk)
-      integer :: i, n, r, half, active
+      integer :: i, j, n, r, half, active
       ! -----------------------------
       n  = size(a)
       r = mod(n,chunk)
@@ -204,7 +225,10 @@ module fast_sum
       sbatch(r+1:chunk)  = 0.0_wp
       cbatch = 0.0_wp
       do i = r+1, n-r, chunk
-        call vneumaier( a(i:i+chunk-1) , sbatch(1:chunk) , cbatch(1:chunk) )
+        !$omp simd
+        do j = 0, chunk-1
+            call vneumaier( a(i+j) , sbatch(j+1) , cbatch(j+1) )
+        end do
       end do    
       
       active = chunk
@@ -220,14 +244,14 @@ module fast_sum
   pure function fsum_kahan_1d_sp_mask(a,mask) result(sout)
       integer, parameter :: wp = sp
       integer, parameter :: chunk = chunk32
-      integer, parameter :: iter_reduction = int(log(real(chunk)) / log(2.))
+      integer, parameter :: iter_reduction = chunk_p
       real(wp), intent(in) :: a(:)
       logical, intent(in) :: mask(:)
       real(wp) :: sout
       ! --
       real(wp) :: sbatch(chunk)
       real(wp) :: cbatch(chunk)
-      integer :: i, n, r, half, active
+      integer :: i, j, n, r, half, active
       ! -----------------------------
       n  = size(a)
       r = mod(n,chunk)
@@ -236,7 +260,10 @@ module fast_sum
       sbatch(r+1:chunk)  = 0.0_wp
       cbatch = 0.0_wp
       do i = r+1, n-r, chunk
-        call vneumaier_m( a(i:i+chunk-1) , sbatch(1:chunk) , cbatch(1:chunk), mask(i:i+chunk-1) )
+        !$omp simd
+        do j = 0, chunk-1
+            call vneumaier_m( a(i+j) , sbatch(j+1) , cbatch(j+1), mask(i+j) )
+        end do
       end do 
 
       active = chunk
@@ -252,14 +279,14 @@ module fast_sum
   pure function fsum_kahan_1d_dp_mask(a,mask) result(sout)
       integer, parameter :: wp = dp
       integer, parameter :: chunk = chunk64
-      integer, parameter :: iter_reduction = int(log(real(chunk)) / log(2.))
+      integer, parameter :: iter_reduction = chunk_p
       real(wp), intent(in) :: a(:)
       logical, intent(in) :: mask(:)
       real(wp) :: sout
       ! --
       real(wp) :: sbatch(chunk)
       real(wp) :: cbatch(chunk)
-      integer :: i, n, r, half, active
+      integer :: i, j, n, r, half, active
       ! -----------------------------
       n  = size(a)
       r = mod(n,chunk)
@@ -268,7 +295,10 @@ module fast_sum
       sbatch(r+1:chunk)  = 0.0_wp
       cbatch = 0.0_wp
       do i = r+1, n-r, chunk
-        call vneumaier_m( a(i:i+chunk-1) , sbatch(1:chunk) , cbatch(1:chunk), mask(i:i+chunk-1) )
+        !$omp simd
+        do j = 0, chunk-1
+            call vneumaier_m( a(i+j) , sbatch(j+1) , cbatch(j+1), mask(i+j) )
+        end do
       end do 
 
       active = chunk
